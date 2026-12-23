@@ -156,7 +156,7 @@ const cumPC=PC.map((_,i)=>PC.slice(0,i).reduce((a,b)=>a+b,0)),angT=d=>{d=((d%360
 const TN=['Lower','Club','Upper'],SN=['East','South-East','South','South-West','West','North-West','North','North-East'];
 const TI=[[3,13,1,6,120],[18,28,10,16,85],[33,43,20,28,55]],R=8,blocks=[];
 const gold=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.3,metalness:.85,side:THREE.DoubleSide}),conc=mat(0xd8d2c4),conc2=mat(0x2a3350),glass=new THREE.MeshStandardMaterial({color:0x9fd0ff,transparent:true,opacity:.18,roughness:.1,side:THREE.DoubleSide});
-function steps(b){const pos=[],col=[],idx=[],cT=new THREE.Color(0x22357f),cA=new THREE.Color(0x1c2c6b),cV=new THREE.Color(0x101a45);let v=0;
+function steps(b){const pos=[],col=[],idx=[],cT=new THREE.Color(0x8b8e96),cA=new THREE.Color(0x7c8089),cV=new THREE.Color(0x565a64);let v=0;
  const quad=(p,c)=>{p.forEach(q=>{pos.push(q.x,q.y,q.z);col.push(c.r,c.g,c.b)});idx.push(v,v+1,v+2,v,v+2,v+3);v+=4},du=(b.u1-b.u0)/R;
  b.rows.forEach((row,r)=>{const ua=b.u0+r*du,ub=ua+du,n=row.ts.length,y=row.h,y2=r<R-1?b.rows[r+1].h:b.h1;
   for(let i=0;i<n;i++){const ta=b.t0+(b.t1-b.t0)*i/n,tb=b.t0+(b.t1-b.t0)*(i+1)/n;
@@ -176,14 +176,14 @@ TI.forEach((T,t)=>{
    b.rows.push({ts,u,h,taken:ts.map(()=>Math.random()<.2?1:0)})}
   b.mesh=steps(b);b.mesh.userData.b=b;blocks.push(b)}});
 // ---- crowd (spectators sit in the taken seats), stand lights, pitch boards
-let cn=0;blocks.forEach(b=>b.rows.forEach(r=>r.taken.forEach(q=>cn+=q)));
-const crowd=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.27,.9,10),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),cn),heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.15,12,10),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),cn);
-{const d=new THREE.Object3D(),c=new THREE.Color(),pal=[0xb71c1c,0xd32f2f,0xeeeeee,0x37474f,0x263238,0x1a237e,0x8d6e63,0xcfd8dc],skin=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];let k=0;
- blocks.forEach(b=>{b.cs=k;b.rows.forEach(row=>row.ts.forEach((t,i)=>{if(!row.taken[i])return;const p=P(t,row.u,row.h),ry=Math.atan2(-N.x,-N.z),s=.85+Math.random()*.3;
-  d.position.set(p.x,row.h+.5,p.z);d.rotation.y=ry;d.scale.set(1,s,1);d.updateMatrix();crowd.setMatrixAt(k,d.matrix);crowd.setColorAt(k,c.setHex(pal[Math.random()*pal.length|0]));
-  d.position.set(p.x,row.h+.5+.45*s+.14,p.z);d.scale.set(1,1,1);d.updateMatrix();heads.setMatrixAt(k,d.matrix);heads.setColorAt(k,c.setHex(skin[Math.random()*skin.length|0]));k++}));b.ce=k})}
-crowd.frustumCulled=heads.frustumCulled=false;const cm0=crowd.instanceMatrix.array.slice(),hm0=heads.instanceMatrix.array.slice();
-function crowdVis(b,on){for(let k=b.cs;k<b.ce;k++)for(let j=0;j<16;j++){const o=k*16+j;crowd.instanceMatrix.array[o]=on?cm0[o]:(j==15?1:0);heads.instanceMatrix.array[o]=on?hm0[o]:(j==15?1:0)}crowd.instanceMatrix.needsUpdate=heads.instanceMatrix.needsUpdate=true}
+const tc=b=>b.u0==18?0x8a1432:0x2442b0;
+let cn=0;blocks.forEach(b=>b.rows.forEach(r=>cn+=r.ts.length));
+const low=new THREE.ExtrudeGeometry(new THREE.Shape([[-.36,0],[.3,0],[.3,.16],[-.2,.16],[-.3,.74],[-.4,.74]].map(q=>new THREE.Vector2(q[0],q[1]))),{depth:.84,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:1});low.translate(0,0,-.42);low.rotateY(-H);
+const crowd=new THREE.InstancedMesh(low,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55}),cn);
+{const d=new THREE.Object3D(),c=new THREE.Color();let k=0;
+ blocks.forEach(b=>{b.cs=k;b.rows.forEach(row=>row.ts.forEach((t,i)=>{const p=P(t,row.u,row.h);d.position.set(p.x,row.h+.26,p.z);d.rotation.y=Math.atan2(-N.x,-N.z);d.updateMatrix();crowd.setMatrixAt(k,d.matrix);crowd.setColorAt(k,c.setHex(row.taken[i]?0x3a3d46:tc(b)));k++}));b.ce=k})}
+crowd.frustumCulled=false;crowd.receiveShadow=true;scene.add(crowd);const cm0=crowd.instanceMatrix.array.slice();
+function crowdVis(b,on){for(let k=b.cs;k<b.ce;k++)for(let j=0;j<16;j++){const o=k*16+j;crowd.instanceMatrix.array[o]=on?cm0[o]:(j==15?1:0)}crowd.instanceMatrix.needsUpdate=true}
 for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffe6bf,.35,75,1.5);l.position.copy(P(i/4+.125,40,28));scene.add(l)}
 {const ac=document.createElement('canvas');ac.width=1024;ac.height=64;const ax=ac.getContext('2d');ax.fillStyle='#0b1b4d';ax.fillRect(0,0,1024,64);ax.fillStyle='#fff';ax.font='bold 34px system-ui,sans-serif';ax.textBaseline='middle';ax.fillText('VERTEX WEBS    ★    VERTEX WEBS    ★    VERTEX WEBS    ★',20,34);
  const at=new THREE.CanvasTexture(ac);at.wrapS=THREE.RepeatWrapping;at.repeat.set(1.5,1);
@@ -214,11 +214,11 @@ const vp=P(.3095,0,0),G=new THREE.Group();G.position.set(vp.x,6,B+13);scene.add(
  const pl=new THREE.PointLight(0xffe2b0,.7,14);pl.position.set(0,3.5,2.4);G.add(pl)}
 // ---- seats (InstancedMesh, built for the selected block)
 const mk=(pts,w,bv)=>{const sh=new THREE.Shape();pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:5,curveSegments:4});g.translate(0,0,-w/2);g.rotateY(-H);return g};
-const seatG=mk([[-.3,0],[.28,0],[.33,.05],[.33,.14],[.2,.19],[-.3,.19]],.68,.05),backG=mk([[-.3,.1],[-.2,.1],[-.27,.72],[-.39,.72]],.66,.05),seatM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0}),bo=new THREE.Matrix4();
-var sa=null,sp=null,sq=null;const armG=new THREE.BoxGeometry(.07,.07,.5),basG=new THREE.BoxGeometry(.5,.3,.4),trG=new THREE.BoxGeometry(.64,.05,.14),bq=new THREE.Matrix4().makeTranslation(0,.78,-.33).multiply(new THREE.Matrix4().makeRotationX(-.11)),hwM=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.3,metalness:.85}),ba=new THREE.Matrix4().makeTranslation(.47,.2,-.05),bp=new THREE.Matrix4().makeTranslation(0,-.16,0),cG=new THREE.Color(0x3a3d46),cR=new THREE.Color(0x1c2f7a),cB=new THREE.Color(0xe8b923),cH=new THREE.Color(0x5b86ff);
+const seatG=mk([[-.3,0],[.28,0],[.33,.05],[.33,.14],[.2,.19],[-.3,.19]],.84,.05),backG=mk([[-.3,.1],[-.2,.1],[-.27,.72],[-.39,.72]],.8,.05),seatM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:0,emissive:0x1c1608}),bo=new THREE.Matrix4();
+var sa=null,sp=null,sq=null;const armG=new THREE.BoxGeometry(.07,.07,.5),basG=new THREE.BoxGeometry(.5,.3,.4),trG=new THREE.BoxGeometry(.78,.05,.14),bq=new THREE.Matrix4().makeTranslation(0,.78,-.33).multiply(new THREE.Matrix4().makeRotationX(-.11)),hwM=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.3,metalness:.85}),ba=new THREE.Matrix4().makeTranslation(.54,.2,-.05),bp=new THREE.Matrix4().makeTranslation(0,-.16,0),cG=new THREE.Color(0x3a3d46),cR=new THREE.Color(0x2442b0),cB=new THREE.Color(0xe8b923),cH=new THREE.Color(0x5b86ff);
 let sb=null,sk=null,cur=null,act=null,hs=null,hovB=null,cart=[],mode='over',tkOn=false,cartOn=false,tw=null;
 const inCart=(b,r,i)=>cart.some(c=>c.b===b&&c.r===r&&c.i===i);
-function paint(r,i,hv){if(!sb)return;const row=cur.rows[r],k=row.off+i,c=row.taken[i]?cG:inCart(cur,r,i)?cB:hv?cH:cR;sb.setColorAt(k,c);sk.setColorAt(k,c);sb.instanceColor.needsUpdate=sk.instanceColor.needsUpdate=true}
+function paint(r,i,hv){if(!sb)return;const row=cur.rows[r],k=row.off+i,c=row.taken[i]?cG:inCart(cur,r,i)?cB:hv?cH:cR.setHex(tc(cur));sb.setColorAt(k,c);sk.setColorAt(k,c);sb.instanceColor.needsUpdate=sk.instanceColor.needsUpdate=true}
 function clearSeats(){if(sb){scene.remove(sb,sk,sa,sp,sq);sb.dispose();sk.dispose();sa.dispose();sp.dispose();sq.dispose()}sb=sk=sa=sp=sq=null;hs=null}
 function buildSeats(b){clearSeats();cur=b;const n=b.rows.reduce((a,r)=>a+r.ts.length,0);
  sb=new THREE.InstancedMesh(seatG,seatM,n);sk=new THREE.InstancedMesh(backG,seatM,n);sa=new THREE.InstancedMesh(armG,hwM,n);sp=new THREE.InstancedMesh(basG,hwM,n);sq=new THREE.InstancedMesh(trG,hwM,n);
@@ -250,7 +250,7 @@ function ui(){const m=mode;$('back').hidden=!(m=='block'||m=='seat');$('back').t
  const cs=cartOn&&cart.length>0;if(cs!=!!ui.c){ui.c=cs;$('cart').classList.toggle('show',cs);if(cs)pop('#cart',0)}
  if(tkOn!=!!ui.t){ui.t=tkOn;$('tk').classList.toggle('show',tkOn);if(tkOn)pop('#tk',.15)}if(m!='over'&&m!='block')$('tip').style.display='none'}
 function enter(b){if(mode!='over')return;setHov(null);focusOn(b);if(cart.length&&cart[0].b!==b){cart=[];toast('Cart cleared for the new block')}
- mode='fly';cartOn=true;buildSeats(b);stoneMode(b,true);cartUI();ui();const c=blockCam(b);fly(c.p,c.t,50,2000,()=>{mode='block';syncOrbit();ui()})}
+ mode='fly';cartOn=true;buildSeats(b);stoneMode(b,true);crowdVis(b,false);cartUI();ui();const c=blockCam(b);fly(c.p,c.t,50,2000,()=>{mode='block';syncOrbit();ui()})}
 function toOver(){mode='fly';focusOn(null);cartOn=false;ui();fly(overP(),V(0,0,0),50,2000,()=>{stoneMode(cur,false);crowdVis(cur,true);clearSeats();mode='over';syncOrbit();ui()})}
 function toBlock(){mode='fly';tkOn=false;ui();const c=blockCam(cur);fly(c.p,c.t,50,1500,()=>{mode='block';syncOrbit();ui()})}
 const tgt=e=>V(0,.8-.3*Math.hypot(e.x,e.z),0),eyeOf=(r,i)=>{const row=cur.rows[r],p=P(row.ts[i],row.u,row.h);return V(p.x,row.h+1.45,p.z)};
@@ -287,9 +287,10 @@ const rc=new THREE.Raycaster(),ptrs=new Map();let moved=0,pd=0,pinch=0,hq=0;
 const orb=()=>mode=='over'||mode=='block',dist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
 function zoom(f){const[lo,hi]=mode=='over'?[70,rad0*1.4]:[8,70];rad=Math.min(hi,Math.max(lo,rad*f));applyOrbit()}
 function ray(e){const r=cvs.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},cam)}
-const fcl=new THREE.SpotLight(0xfff1c8,0,0,.45,.85);scene.add(fcl,fcl.target);
-function focusOn(b){if(b){const tm=(b.t0+b.t1)/2;fcl.position.copy(P(tm,b.u0-25,b.h1+40));fcl.target.position.copy(P(tm,(b.u0+b.u1)/2,(b.h0+b.h1)/2));fcl.target.updateMatrixWorld()}window.gsap?gsap.to(fcl,{intensity:b?2.2:0,duration:.4}):fcl.intensity=b?2.2:0}
-function setHov(b){if(hovB===b)return;if(hovB){hovB.mesh.material.emissive.setHex(0);window.gsap&&gsap.to(hovB.mesh.position,{y:0,duration:.3})}if(b){b.mesh.material.emissive.setHex(0x9a4a00);window.gsap&&gsap.to(b.mesh.position,{y:1,duration:.4,ease:'back.out(3)'})}focusOn(b);hovB=b;cvs.style.cursor=b?'pointer':'default'}
+let lit=null;
+function glowSeats(b,f){const c=new THREE.Color();let k=b.cs;b.rows.forEach(row=>row.ts.forEach((t,i)=>{c.setHex(row.taken[i]?0x3a3d46:tc(b)).multiplyScalar(f);if(f>1)c.offsetHSL(0,0,.07);crowd.setColorAt(k++,c)}));crowd.instanceColor.needsUpdate=true}
+function focusOn(b){if(lit===b)return;if(lit)glowSeats(lit,1);lit=b;if(b)glowSeats(b,2.2)}
+function setHov(b){if(hovB===b)return;if(hovB){hovB.mesh.material.emissive.setHex(0);window.gsap&&gsap.to(hovB.mesh.position,{y:0,duration:.3})}if(b){b.mesh.material.emissive.setHex(0x241a05);window.gsap&&gsap.to(b.mesh.position,{y:0,duration:.4,ease:'back.out(3)'})}focusOn(b);hovB=b;cvs.style.cursor=b?'pointer':'default'}
 function setHs(n){if(hs&&sb)paint(hs[0],hs[1],0);hs=n;if(n)paint(n[0],n[1],1);cvs.style.cursor=n?'pointer':'default'}
 function hover(e){cam.userData.t=performance.now();ray(e);let txt='';
  if(mode=='over'){const h=rc.intersectObjects(blocks.map(b=>b.mesh))[0];setHov(h?h.object.userData.b:null);if(hovB)txt='<b>'+hovB.name+'</b><br>$'+hovB.price+' · '+left(hovB)+' seats left'}
